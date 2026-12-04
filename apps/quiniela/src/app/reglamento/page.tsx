@@ -40,7 +40,7 @@ const SECTIONS: LegalSection[] = [
     id: 'cierre',
     title: 'Cierre de pronósticos',
     content:
-      '<p>Cada jornada deja de aceptar pronósticos <strong>15 minutos antes de su primer partido</strong> (hora de Mérida). Todos los partidos de la jornada cierran al mismo tiempo, aunque se jueguen más tarde o al día siguiente. Hasta ese momento puedes cambiar tus pronósticos las veces que quieras; cuenta el último que guardaste.</p><p>En la Fase Final pasa lo mismo: los cuatro partidos cierran 15 minutos antes de la primera semifinal. El tercer lugar y la Gran Final se pronostican antes de saber qué equipos los juegan, porque salen de los resultados de las semifinales.</p><p>Cada vez que guardas te llega un comprobante con un sello digital. Si el Comité cambia la hora de un partido, el cierre se mueve con él.</p>',
+      '<p>Cada jornada deja de aceptar pronósticos <strong>15 minutos antes de su primer partido</strong> (hora de Mérida). Todos los partidos de la jornada cierran al mismo tiempo, aunque se jueguen más tarde o al día siguiente. Hasta ese momento puedes cambiar tus pronósticos las veces que quieras; cuenta el último que guardaste.</p><p>Los pronósticos de las semifinales cierran el sábado 5 de diciembre a las 16:45 h. Los del tercer lugar y la Gran Final cierran el domingo 6 de diciembre a las 8:45 h, cuando ya se conocen los equipos.</p><p>Cada vez que guardas te llega un comprobante con un sello digital. Si el Comité cambia la hora de un partido, el cierre se mueve con él.</p>',
   },
   {
     id: 'fase-final',

@@ -36,7 +36,7 @@ export function phaseGroupLabel(phase: Phase): string {
 
 // ─── Lockout: por jornada (ver lockout.ts) ──────────────────────
 
-export { LOCKOUT_MINUTES, lockoutAt, isMatchLocked, phaseLockoutAt, isPhaseLocked, teamsAssigned, isMatchOpen } from './lockout';
+export { LOCKOUT_MINUTES, lockoutAt, isMatchLocked, phaseLockoutAt, matchLockoutAt, isPhaseLocked, teamsAssigned, isMatchOpen } from './lockout';
 import { isMatchOpen, isPhaseLocked, teamsAssigned } from './lockout';
 
 // ─── Equipos ────────────────────────────────────────────────────

@@ -5,7 +5,7 @@ import { BrandHeader } from './BrandHeader';
 import { SiteFooter } from './SiteFooter';
 import { TeamLabel } from './TeamLabel';
 import { formatMatchTime, formatCountdown } from '@brakestation/ui/time';
-import { phaseLockoutAt, isMatchOpen } from '@brakestation/db/lockout';
+import { matchLockoutAt, isPhaseLocked, isMatchOpen } from '@brakestation/db/lockout';
 import { scoreMeta } from '@/lib/score-match';
 import type { SerializedMatch } from '@/lib/matches';
 
@@ -46,11 +46,13 @@ export function PhaseForm({ currentPhase, allMatches, submissions, existingPredi
   }, []);
 
   const phaseMatches = useMemo(() => allMatches.filter((m) => m.phase === activeTab), [allMatches, activeTab]);
-  // Toda la jornada cierra junta, 15 min antes de su primer partido.
-  const lockDate = phaseLockoutAt(phaseMatches);
-  const phaseLocked = !lockDate || now >= lockDate.getTime();
+  // Cierre por grupo (matchLockoutAt): la jornada entera; la Fase Final, por día.
+  const lockOf = (m: SerializedMatch) => matchLockoutAt(m, phaseMatches);
+  const phaseLocked = phaseMatches.length > 0 && isPhaseLocked(phaseMatches, new Date(now));
   const isOpen = (m: SerializedMatch) => isMatchOpen(m, phaseMatches, new Date(now));
   const openMatches = phaseMatches.filter(isOpen);
+  // Llegan ordenados por starts_at: el primero abierto es el próximo cierre.
+  const lockDate = openMatches[0] ? lockOf(openMatches[0]) : null;
   const isFinal = activeTab === 'final';
 
   // Borrador local: lo que el usuario tecleó y aún no guarda, sobre lo ya guardado.
@@ -165,8 +167,9 @@ export function PhaseForm({ currentPhase, allMatches, submissions, existingPredi
             <p className="text-[11px] uppercase tracking-widest text-brand-gold">{isFinal ? 'Fase Final' : 'Fase Regular'}</p>
             <h2 className="text-white font-bold text-xl">{PHASE_LABELS[activeTab]}</h2>
             <p className="text-white/60 text-sm mt-1">
-              Todos los partidos de la jornada cierran juntos, 15 minutos antes del primero. Hasta entonces puedes cambiar tus pronósticos las veces que quieras.
-              {isFinal && ' Aquí no hay empates: elige quién gana (vale aunque se defina en penales).'}
+              {isFinal
+                ? 'Las semifinales cierran 15 minutos antes de la primera; el tercer lugar y la Gran Final, 15 minutos antes del primer partido del domingo. Aquí no hay empates: elige quién gana (vale aunque se defina en penales).'
+                : 'Todos los partidos de la jornada cierran juntos, 15 minutos antes del primero. Hasta entonces puedes cambiar tus pronósticos las veces que quieras.'}
             </p>
             <p className="text-white/80 text-sm mt-2">
               Llevas {savedCount} de {phaseMatches.length} pronósticos guardados.
@@ -174,7 +177,7 @@ export function PhaseForm({ currentPhase, allMatches, submissions, existingPredi
             </p>
           </div>
 
-          {lockDate && phaseLocked ? (
+          {phaseLocked ? (
             <div role="status" className="mb-6 rounded-2xl border border-amber-400/40 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-amber-200 font-bold">🔒 Jornada cerrada</p>
@@ -186,7 +189,7 @@ export function PhaseForm({ currentPhase, allMatches, submissions, existingPredi
                 </a>
               )}
             </div>
-          ) : lockDate && openMatches.length > 0 ? (
+          ) : lockDate ? (
             <div
               role="status"
               className={`mb-6 rounded-2xl border p-4 ${lockDate.getTime() - now < 60 * 60_000 ? 'border-amber-400/60 bg-amber-500/10 text-amber-200' : 'border-white/15 bg-white/[0.06] text-white/85'}`}
@@ -235,7 +238,8 @@ export function PhaseForm({ currentPhase, allMatches, submissions, existingPredi
 
   function renderMatchCard(m: SerializedMatch) {
     const { short: dateStr, time: timeStr } = formatMatchTime(m.startsAt);
-    const locked = phaseLocked;
+    const lock = lockOf(m);
+    const locked = now >= lock.getTime();
     const open = isOpen(m);
     const s = scores[m.id];
     const pred = saved[m.id];
@@ -254,7 +258,10 @@ export function PhaseForm({ currentPhase, allMatches, submissions, existingPredi
       >
         <div className="flex justify-between items-center mb-3 gap-2">
           <span className="text-[10px] uppercase tracking-wider font-semibold text-white/60">{m.displayLabel ?? m.matchCode}</span>
-          <span className="text-[11px] text-white/60">{dateStr} · {timeStr}</span>
+          <span className="text-[11px] text-white/60">
+            {dateStr} · {timeStr}
+            {isFinal && !locked && ` · Cierra ${formatMatchTime(lock.toISOString()).short} ${formatMatchTime(lock.toISOString()).time}`}
+          </span>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3">

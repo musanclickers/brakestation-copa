@@ -1,7 +1,7 @@
 import { auth, sendEmail } from '@brakestation/auth';
 import { db } from '@brakestation/db';
 import { matches, matchPredictions, phaseSubmissions, auditLog } from '@brakestation/db/schema';
-import { isPhase, isMatchOpen, isPhaseLocked, homeName, awayName, PHASE_LABELS } from '@brakestation/db/phases';
+import { isPhase, isMatchOpen, isPhaseLocked, matchLockoutAt, homeName, awayName, PHASE_LABELS } from '@brakestation/db/phases';
 import { generatePhaseSeal, generateSeal } from '@brakestation/seal';
 import { eq, and } from 'drizzle-orm';
 import { NextResponse } from 'next/server';
@@ -59,6 +59,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ phase: 
     const m = byId.get(p.match_id);
     if (!m) {
       return NextResponse.json({ error: 'validation', message: 'Ese partido no es de esta jornada.' }, { status: 400 });
+    }
+    if (now >= matchLockoutAt(m, phaseMatches)) {
+      return NextResponse.json({ error: 'match_locked', message: `${m.displayLabel ?? 'Este partido'} ya cerró: los pronósticos se cierran 15 minutos antes del primer partido del día.` }, { status: 400 });
     }
     if (!isMatchOpen(m, phaseMatches, now)) {
       return NextResponse.json({ error: 'teams_not_loaded', message: 'Este partido todavía no tiene equipos definidos.' }, { status: 409 });

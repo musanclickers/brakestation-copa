@@ -37,7 +37,7 @@ export default async function HomePage() {
           {[
             ['10 puntos', 'si le atinas al marcador exacto.'],
             ['3 puntos', 'si aciertas quién gana o que hay empate.'],
-            ['15 minutos', 'antes de cada partido se cierran los pronósticos. Hasta entonces puedes cambiarlos.'],
+            ['15 minutos', 'antes del primer partido de cada jornada se cierran los pronósticos de toda la jornada. En la fase final, las semifinales cierran el sábado y el tercer lugar y la final, el domingo.'],
           ].map(([big, small]) => (
             <div key={big} className="rounded-2xl bg-white/[0.06] border border-white/10 p-5">
               <p className="font-display text-3xl text-brand-gold">{big}</p>

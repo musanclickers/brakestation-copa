@@ -1,6 +1,6 @@
 import { db } from '@brakestation/db';
 import { phaseSubmissions, matchPredictions } from '@brakestation/db/schema';
-import { PHASE_ORDER, PHASE_LABELS, isMatchOpen, isPhaseLocked, phaseLockoutAt, type Phase } from '@brakestation/db/phases';
+import { PHASE_ORDER, PHASE_LABELS, isMatchOpen, isPhaseLocked, matchLockoutAt, type Phase } from '@brakestation/db/phases';
 import { eq } from 'drizzle-orm';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
@@ -85,7 +85,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
             </div>
             <p className="text-sm text-white/85 mt-1">
               {formatMatchTime(nextPending.startsAt).short} · {formatMatchTime(nextPending.startsAt).time} h ·{' '}
-              {formatCountdown(phaseLockoutAt(allMatches.filter((m) => m.phase === nextPending.phase))!.getTime() - now.getTime())} para que cierre la jornada
+              {formatCountdown(matchLockoutAt(nextPending, allMatches).getTime() - now.getTime())} para que cierre la jornada
               {pending.length > 1 && ` · y ${pending.length - 1} más`}
             </p>
           </Link>

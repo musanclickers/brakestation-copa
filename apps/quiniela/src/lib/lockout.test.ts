@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { phaseLockoutAt, isPhaseLocked, isMatchOpen } from '@brakestation/db/lockout';
+import { phaseLockoutAt, isPhaseLocked, isMatchOpen, matchLockoutAt } from '@brakestation/db/lockout';
 
 const at = (iso: string) => new Date(iso);
 const team = { sponsorHome: 'Cana Brake', refaccionariaHome: 'Ancona', sponsorAway: 'SEIRE', refaccionariaAway: 'EL FARO' };
@@ -39,7 +39,27 @@ const before = at('2026-12-01T00:00:00Z');
 assert.equal(phaseLockoutAt(final)!.toISOString(), '2026-12-05T22:45:00.000Z'); // sáb 5 dic 16:45 Mérida
 assert.equal(isMatchOpen(tercer, final, before), true);
 assert.equal(isMatchOpen(gran, final, before), true);
-assert.equal(isMatchOpen(gran, final, at('2026-12-05T22:45:00Z')), false);
+
+// Fase Final cierra por día de Mérida: semis sáb 16:45, 3er lugar y Gran Final dom 08:45.
+assert.equal(matchLockoutAt(sf2, final).toISOString(), '2026-12-05T22:45:00.000Z'); // SF2 es dom 00:00Z pero sáb 18:00 Mérida
+assert.equal(matchLockoutAt(gran, final).toISOString(), '2026-12-06T14:45:00.000Z'); // dom 08:45 Mérida
+assert.equal(matchLockoutAt(late, j1).toISOString(), '2026-10-17T22:45:00.000Z'); // jornada regular: toda junta
+const satNight = at('2026-12-06T02:00:00Z'); // sáb 20:00 Mérida
+assert.equal(isMatchOpen(sf1, final, at('2026-12-05T22:44:59Z')), true);
+assert.equal(isMatchOpen(sf1, final, at('2026-12-05T22:45:00Z')), false);
+assert.equal(isMatchOpen(sf2, final, satNight), false);
+assert.equal(isMatchOpen(tercer, final, satNight), true); // "Por definir" sigue editable
+const filled = [sf1, sf2, { ...tercer, ...team }, { ...gran, ...team }]; // populateFinals ya llenó
+assert.equal(isMatchOpen(filled[3]!, filled, at('2026-12-06T14:44:59Z')), true);
+assert.equal(isMatchOpen(filled[3]!, filled, at('2026-12-06T14:45:00Z')), false);
+assert.equal(isPhaseLocked(final, satNight), false); // la fase sigue viva por el domingo
+assert.equal(isPhaseLocked(final, at('2026-12-06T14:45:00Z')), true);
+// "Cambiar horario": el cierre sigue al starts_at nuevo.
+const tercerMoved = [sf1, sf2, { ...tercer, startsAt: at('2026-12-06T17:00:00Z') }, { ...gran, startsAt: at('2026-12-06T18:00:00Z') }];
+assert.equal(matchLockoutAt(tercerMoved[2]!, tercerMoved).toISOString(), '2026-12-06T16:45:00.000Z'); // dom 10:45 Mérida
+const toSaturday = [sf1, sf2, { ...tercer, startsAt: at('2026-12-06T01:00:00Z') }, gran]; // 3er lugar movido a sáb 19:00
+assert.equal(matchLockoutAt(toSaturday[2]!, toSaturday).toISOString(), '2026-12-05T22:45:00.000Z'); // se une al sábado
+assert.equal(matchLockoutAt(toSaturday[3]!, toSaturday).toISOString(), '2026-12-06T15:45:00.000Z'); // Gran Final sola: dom 09:45
 
 // Sin semis asignadas (antes de que acabe J7): nada de la final abre.
 const unassigned = final.map((m) => ({ ...m, ...none }));
