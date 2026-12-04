@@ -29,10 +29,22 @@ export function phaseLockoutAt(phaseMatches: When[]): Date | null {
   return lockoutAt(new Date(Math.min(...phaseMatches.map((m) => time(m.startsAt)))));
 }
 
-/** Sin partidos cuenta como cerrada: no hay nada que pronosticar. */
-export function isPhaseLocked(phaseMatches: When[], now: Date = new Date()): boolean {
-  const at = phaseLockoutAt(phaseMatches);
-  return !at || now.getTime() >= at.getTime();
+type Grouped = When & { phase: string };
+const meridaDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Merida' }); // YYYY-MM-DD
+
+/**
+ * Cierre de un partido = el de su grupo. Grupo: la jornada; en la Fase Final, los
+ * partidos del mismo día en Mérida (semis el sábado; 3er lugar y Gran Final el domingo).
+ */
+export function matchLockoutAt<M extends Grouped>(m: M, matches: M[]): Date {
+  const day = (x: Grouped) => meridaDay.format(new Date(x.startsAt));
+  const group = matches.filter((x) => x.phase === m.phase && (m.phase !== 'final' || day(x) === day(m)));
+  return phaseLockoutAt([m, ...group])!; // m va incluido: nunca vacío
+}
+
+/** Cerrada cuando todos sus grupos cerraron. Sin partidos cuenta como cerrada: no hay nada que pronosticar. */
+export function isPhaseLocked(phaseMatches: Grouped[], now: Date = new Date()): boolean {
+  return phaseMatches.every((m) => now.getTime() >= matchLockoutAt(m, phaseMatches).getTime());
 }
 
 export function teamsAssigned(m: Teams): boolean {
@@ -40,13 +52,13 @@ export function teamsAssigned(m: Teams): boolean {
 }
 
 /**
- * Se puede pronosticar: la jornada no ha cerrado y el partido tiene equipos.
+ * Se puede pronosticar: su grupo no ha cerrado (matchLockoutAt) y el partido tiene equipos.
  * Fase Final: 3er lugar y Gran Final salen de las semis, así que se pronostican
  * "Por definir" en cuanto el admin asigna las semifinales.
  * `matches` puede traer todas las jornadas; se filtra por la del partido.
  */
 export function isMatchOpen<M extends Teams & When & { phase: string }>(m: M, matches: M[], now: Date = new Date()): boolean {
+  if (now.getTime() >= matchLockoutAt(m, matches).getTime()) return false;
   const phaseMatches = matches.filter((x) => x.phase === m.phase);
-  if (isPhaseLocked(phaseMatches, now)) return false;
   return teamsAssigned(m) || (m.phase === 'final' && phaseMatches.some(teamsAssigned));
 }
